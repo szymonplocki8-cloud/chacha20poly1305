@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#101412" />
+    <meta name="description" data-i18n-content="meta.math" content="See how ChaCha20 locks messages and Poly1305 checks their seal, step by step." />
+    <title>How it works — ChaCha Lab</title>
+  </head>
+  <body data-view="math">
+    <header class="site-header">
+      <a class="brand" href="./index.html"><span class="brand-mark">C·P</span><span>CHACHA<span class="brand-light">LAB</span><small data-i18n="brand.tagline">RFC 8439 · CRYPTO PLAYGROUND</small></span></a>
+      <nav class="main-nav" aria-label="Main navigation" data-i18n-aria="nav.label"><a href="./index.html"><span>01</span> <span data-i18n="nav.playground">Playground</span></a><a class="active" href="./math.html" aria-current="page"><span>02</span> <span data-i18n="nav.math">How it works</span></a></nav>
+      <div class="header-controls">
+        <div class="language-switch" role="group" aria-label="Choose language" data-i18n-aria="language.label">
+          <button type="button" data-language="pl" aria-pressed="true" aria-label="Polski"><span aria-hidden="true">🇵🇱</span><span>PL</span></button>
+          <button type="button" data-language="en" aria-pressed="false" aria-label="English"><span aria-hidden="true">🇬🇧</span><span>EN</span></button>
+        </div>
+        <button class="icon-button" id="theme-toggle" aria-label="Toggle color theme" data-i18n-aria="theme.toggle" title="Toggle color theme" data-i18n-title="theme.toggle">◐</button>
+      </div>
+    </header>
+    <main class="page-wrap">
+      <section class="hero compact-hero">
+        <p class="eyebrow"><span class="live-dot"></span> <span data-i18n="math.eyebrow">SEE HOW YOUR MESSAGE IS LOCKED</span></p>
+        <h1><span data-i18n="math.title.first">How it</span> <em data-i18n="math.title.second">works.</em></h1>
+        <p data-i18n="math.description">Follow the recipe from your message to its seal. Plain-language notes are here; open the details whenever you want the full math.</p>
+        <div class="hero-links"><a href="./index.html" data-i18n="math.back">← Back to the message</a><span data-i18n="math.sameTab">Uses the example or inputs from this browser tab</span></div>
+      </section>
+      <nav class="section-jump" aria-label="On this page" data-i18n-aria="nav.sections">
+        <a href="#chacha20-state"><span class="jump-index">01</span><span data-i18n="math.matrixTitle">The number board</span></a>
+        <a href="#quarter-round"><span class="jump-index">02</span><span data-i18n="math.quarterTitle">How four numbers change</span></a>
+        <a href="#poly1305-seal"><span class="jump-index">03</span><span data-i18n="math.polyTitle">From message to seal</span></a>
+      </nav>
+      <div class="status math-status" id="math-status" role="status" data-i18n="math.status.noInputs">Go to the playground, enter or load a message, then open this page in the same browser tab.</div>
+      <aside class="plain-summary">
+        <span class="micro-label" data-i18n="math.shortLabel">THE SHORT VERSION</span>
+        <p data-i18n="math.short"><strong>ChaCha20</strong> scrambles the message using your secret key and one-time number. <strong>Poly1305</strong> makes a seal for the scrambled message and any extra check. The app checks that seal before it unlocks anything.</p>
+        <details class="plain-help">
+          <summary data-i18n="glossary.title">Quick guide to the technical words</summary>
+          <dl>
+            <dt data-i18n="glossary.bitTerm">Bit / byte</dt><dd data-i18n="glossary.bitDef">A bit is a 0 or 1. Eight bits make one byte, a common way to count data.</dd>
+            <dt data-i18n="glossary.plaintextTerm">Plaintext</dt><dd data-i18n="glossary.plaintextDef">Your original message before it is locked.</dd>
+            <dt data-i18n="glossary.ciphertextTerm">Ciphertext</dt><dd data-i18n="glossary.ciphertextDef">The scrambled bytes produced by locking the message.</dd>
+            <dt data-i18n="glossary.keyTerm">Key</dt><dd data-i18n="glossary.keyDef">The secret needed to lock and unlock.</dd>
+            <dt data-i18n="glossary.nonceTerm">Nonce</dt><dd data-i18n="glossary.nonceDef">A fresh one-time number used with the key. Never reuse it with that key.</dd>
+            <dt data-i18n="glossary.aeadTerm">AEAD</dt><dd data-i18n="glossary.aeadDef">Encryption that hides a message and checks for changes, including in extra data.</dd>
+            <dt data-i18n="glossary.chachaTerm">ChaCha20</dt><dd data-i18n="glossary.chachaDef">The algorithm that scrambles and unscrambles the message.</dd>
+            <dt data-i18n="glossary.polyTerm">Poly1305</dt><dd data-i18n="glossary.polyDef">The algorithm that makes and checks the tamper-detecting seal.</dd>
+            <dt data-i18n="glossary.oneTimeTerm">One-time key</dt><dd data-i18n="glossary.oneTimeDef">A special key made from ChaCha20 block 0 and used only to make this message’s seal.</dd>
+            <dt data-i18n="glossary.rsTerm">r and s</dt><dd data-i18n="glossary.rsDef">The two 16-byte halves of the one-time key. The app clamps r and adds s at the end.</dd>
+            <dt data-i18n="glossary.matrixTerm">State matrix</dt><dd data-i18n="glossary.matrixDef">The 16-number work area ChaCha20 updates.</dd>
+            <dt data-i18n="glossary.roundTerm">Round</dt><dd data-i18n="glossary.roundDef">One pass that mixes those numbers. ChaCha20 makes 20 passes.</dd>
+            <dt data-i18n="glossary.counterTerm">Counter</dt><dd data-i18n="glossary.counterDef">The block number used to produce a part of the ChaCha20 stream.</dd>
+            <dt data-i18n="glossary.quarterTerm">Quarter-round</dt><dd data-i18n="glossary.quarterDef">A small group of add, rotate, and XOR steps that mixes four numbers. ARX is short for those three operations.</dd>
+            <dt data-i18n="glossary.aadTerm">AAD</dt><dd data-i18n="glossary.aadDef">Extra information that is checked for changes but is not hidden.</dd>
+            <dt data-i18n="glossary.clampTerm">Clamp</dt><dd data-i18n="glossary.clampDef">Clear specific bits in Poly1305’s r value, as required by the standard.</dd>
+            <dt data-i18n="glossary.accTerm">Accumulator</dt><dd data-i18n="glossary.accDef">A running value used to combine each message block into the seal.</dd>
+            <dt data-i18n="glossary.littleTerm">Little-endian</dt><dd data-i18n="glossary.littleDef">A way to store a number, starting with its least-significant byte.</dd>
+            <dt data-i18n="glossary.moduloTerm">Modulo</dt><dd data-i18n="glossary.moduloDef">The remainder after division; it keeps a number within a fixed range.</dd>
+            <dt data-i18n="glossary.primeTerm">Prime</dt><dd data-i18n="glossary.primeDef">A number divisible only by 1 and itself. Poly1305 uses 2¹³⁰ − 5 as its prime.</dd>
+            <dt data-i18n="glossary.feedTerm">Feed-forward</dt><dd data-i18n="glossary.feedDef">The final addition of the starting state to the mixed state to produce the 64-byte block.</dd>
+          </dl>
+        </details>
+      </aside>
+      <section class="math-section" id="chacha20-state">
+        <div class="section-heading"><span class="section-number" data-i18n="math.section1">01 / THE SCRAMBLING RECIPE</span><span class="section-aside" data-i18n="math.section1Aside">ChaCha20 state · 16 little-endian words</span></div>
+        <div class="panel math-panel">
+          <div class="panel-heading"><div><span class="micro-label" data-i18n="math.matrixMicro">STEP THROUGH 20 MIXING ROUNDS</span><h2 data-i18n="math.matrixTitle">The number board</h2></div><span class="output-mark" data-i18n="math.matrixBadge">State matrix · 4 × 4</span></div>
+          <p class="math-explainer" data-i18n="math.matrixIntro">This is ChaCha20’s starting recipe. Each square holds one 32-bit number. The colors show which numbers came from the fixed constants, your key, the block counter, and your one-time number.</p>
+          <div class="matrix-legend"><span><i class="legend-dot constant"></i> <span data-i18n="matrix.constants">Constants</span></span><span><i class="legend-dot key"></i> <span data-i18n="matrix.key">Key</span></span><span><i class="legend-dot counter"></i> <span data-i18n="matrix.counter">Counter</span></span><span><i class="legend-dot nonce"></i> <span data-i18n="matrix.nonce">Nonce</span></span></div>
+          <div class="matrix-grid" id="state-matrix"></div>
+          <div class="stepper-row"><label for="round-step" data-i18n="math.roundLabel">ROUND</label><input id="round-step" type="range" min="0" max="20" value="0" /><strong id="round-label" data-i18n="round.initial">Initial state</strong></div>
+          <p class="field-note" id="round-description"></p>
+          <div class="math-callout"><code>quarterRound(a, b, c, d)</code><span data-i18n="math.qrCallout">Mix four numbers using add, rotate, and XOR steps.</span><span class="rotation-pills">16 <i>→</i> 12 <i>→</i> 8 <i>→</i> 7</span></div>
+          <h3 class="subheading"><span data-i18n="math.blockTitle">Serialized 64-byte block</span> <span class="field-hint" data-i18n="math.blockHint">final state + initial state</span></h3>
+          <div id="block-output" class="math-bytes"><p class="muted" data-i18n="math.blockEmpty">Scrub to round 20 to reveal the feed-forward sum and 64-byte block.</p></div>
+        </div>
+      </section>
+      <section class="math-section" id="quarter-round">
+        <div class="section-heading"><span class="section-number" data-i18n="math.section2">02 / ZOOM IN ON ONE MIX</span><span class="section-aside" data-i18n="math.section2Aside">RFC 8439 §2.1.1 example numbers</span></div>
+        <div class="panel math-panel">
+          <div class="panel-heading"><div><span class="micro-label" data-i18n="math.quarterMicro">ONE STEP AT A TIME</span><h2 data-i18n="math.quarterTitle">How four numbers change</h2></div><span class="output-mark" data-i18n="math.quarterBadge">Quarter-round · ARX</span></div>
+          <div class="stepper-row"><label for="quarter-step" data-i18n="math.stepLabel">STEP</label><input id="quarter-step" type="range" min="0" max="8" value="0" /><strong id="quarter-step-label"></strong></div>
+          <div class="quarter-values" id="quarter-values"></div>
+          <p class="math-explainer" data-i18n="math.quarterHelp">Move the slider to watch the four numbers change. Rotations shift bits left; XOR compares bits; additions wrap when they reach 2³². Together these steps are called ARX: add, rotate, XOR.</p>
+        </div>
+      </section>
+      <section class="math-section" id="poly1305-seal">
+        <div class="section-heading"><span class="section-number" data-i18n="math.section3">03 / HOW THE SEAL IS MADE</span><span class="section-aside" data-i18n="math.section3Aside">Poly1305 · one-time key</span></div>
+        <div class="panel math-panel">
+          <div class="panel-heading"><div><span class="micro-label" data-i18n="math.polyMicro">A SEPARATE KEY FOR THE SEAL</span><h2 data-i18n="math.polyTitle">From message to seal</h2></div><span class="output-mark" data-i18n="math.polyBadge">Poly1305 · 130-bit math</span></div>
+          <p class="math-explainer"><strong data-i18n="math.polyPlainLead">In plain words:</strong> <span data-i18n="math.polyPlain">Poly1305 reads the extra check, the locked message, and their lengths. It combines them into a seal. Change even one bit and the seal changes.</span></p>
+          <p class="math-explainer" data-i18n="math.polyExplanation">The first 32 bytes of ChaCha20 block 0 become Poly1305’s one-time key. The 16-byte r half is clamped; the other 16 bytes are s. The message combines padded AAD, padded ciphertext, and both 64-bit lengths.</p>
+          <div class="key-pair"><div><span class="micro-label" data-i18n="math.rRaw">R · RAW</span><code id="poly-r">—</code></div><div><span class="micro-label" data-i18n="math.rClamped">R · CLAMPED</span><code id="poly-r-clamped">—</code></div><div><span class="micro-label" data-i18n="math.sPlain">S · UNMODIFIED</span><code id="poly-s">—</code></div></div>
+          <div class="math-callout clamp-callout"><code>r = r &amp; <span id="clamp-mask">—</span></code><span data-i18n="math.clampHelp">Clear the top 4 and bottom 2 bits in each 32-bit piece.</span></div>
+          <div class="math-callout"><code>P = 2¹³⁰ − 5 = <span id="poly-prime">—</span></code><span data-i18n="math.polyFormula">For each 16-byte block: Acc = (Acc + n) × r mod P</span></div>
+          <h3 class="subheading"><span data-i18n="math.authHeading">What Poly1305 checks</span> <span class="field-hint" data-i18n="math.authHint">the complete authentication message</span></h3>
+          <p class="field-note" data-i18n="math.authHelp">Extra check (AAD), padding, locked message (ciphertext), padding, then both lengths—encoded as 64-bit little-endian numbers.</p>
+          <div id="auth-message" class="math-bytes"></div>
+          <h3 class="subheading"><span data-i18n="math.accHeading">Running seal calculation</span> <span class="field-hint" data-i18n="math.accHint">polynomial accumulator · each block includes its high “1” bit</span></h3>
+          <div id="poly-blocks" class="poly-blocks"><p class="muted" data-i18n="math.emptyPoly">No Poly1305 blocks.</p></div>
+          <div class="tag-result"><span data-i18n="math.finalTag">FINAL SEAL · authentication tag = (Acc + s) mod 2¹²⁸</span><code id="poly-tag">—</code></div>
+        </div>
+      </section>
+      <footer class="site-footer"><span>CHACHALAB <span class="footer-divider">/</span> <span data-i18n="footer.education">For learning only</span></span><span><a href="./index.html" data-i18n="math.footerBack">Back to the playground</a> <span class="footer-divider">·</span> <a href="https://github.com/szymonplocki8-cloud/chacha20poly1305"><span data-i18n="footer.github">Source on GitHub</span> ↗</a></span></footer>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

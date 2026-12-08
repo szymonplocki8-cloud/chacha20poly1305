@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#101412" />
+    <meta name="description" data-i18n-content="meta.playground" content="A simple, interactive ChaCha20-Poly1305 playground with an English or Polish interface." />
+    <title>ChaCha Lab — Playground</title>
+  </head>
+  <body data-view="playground">
+    <header class="site-header">
+      <a class="brand" href="./index.html"><span class="brand-mark">C·P</span><span>CHACHA<span class="brand-light">LAB</span><small data-i18n="brand.tagline">RFC 8439 · CRYPTO PLAYGROUND</small></span></a>
+      <nav class="main-nav" aria-label="Main navigation" data-i18n-aria="nav.label">
+        <a class="active" href="./index.html" aria-current="page"><span>01</span> <span data-i18n="nav.playground">Playground</span></a>
+        <a href="./math.html"><span>02</span> <span data-i18n="nav.math">How it works</span></a>
+      </nav>
+      <div class="header-controls">
+        <div class="language-switch" role="group" aria-label="Choose language" data-i18n-aria="language.label">
+          <button type="button" data-language="pl" aria-pressed="true" aria-label="Polski"><span aria-hidden="true">🇵🇱</span><span>PL</span></button>
+          <button type="button" data-language="en" aria-pressed="false" aria-label="English"><span aria-hidden="true">🇬🇧</span><span>EN</span></button>
+        </div>
+        <button class="icon-button" id="theme-toggle" aria-label="Toggle color theme" data-i18n-aria="theme.toggle" title="Toggle color theme" data-i18n-title="theme.toggle">◐</button>
+      </div>
+    </header>
+    <main class="page-wrap">
+      <section class="hero">
+        <p class="eyebrow"><span class="live-dot"></span> <span data-i18n="hero.eyebrow">LOCAL-ONLY · NO DATA LEAVES YOUR BROWSER</span></p>
+        <h1><span data-i18n="hero.title.first">Keep a message private.</span> <em data-i18n="hero.title.second">See how.</em></h1>
+        <p data-i18n="hero.description">Write a message and click Lock message. A secret key hides it; a digital seal shows if anyone changed it. No crypto knowledge needed.</p>
+        <div class="hero-links"><a href="./math.html"><span data-i18n="hero.mathLink">See how it works</span> <span>↗</span></a><span data-i18n="hero.local">Everything runs in your browser</span></div>
+      </section>
+      <div class="section-heading"><span class="section-number" data-i18n="start.label">START HERE</span><button class="text-button" id="load-vector"><span data-i18n="start.try">Try the ready-made example</span> <span>↗</span></button></div>
+      <p class="quick-start-note" data-i18n="start.note">Loads an official RFC 8439 §2.8.2 example and locks it for you.</p>
+      <nav class="section-jump" aria-label="On this page" data-i18n-aria="nav.sections">
+        <a href="#message-input"><span class="jump-index">01</span><span data-i18n="play.title">What do you want to do?</span></a>
+        <a href="#message-result"><span class="jump-index">02</span><span data-i18n="result.title">What you got</span></a>
+      </nav>
+      <div class="playground-grid">
+        <section class="panel input-panel" id="message-input">
+          <div class="panel-heading"><div><span class="micro-label" data-i18n="play.micro">STEP 1 · YOUR MESSAGE</span><h2 data-i18n="play.title">What do you want to do?</h2></div><div class="segmented"><button type="button" data-operation="encrypt" aria-pressed="true"><span data-i18n="operation.lock">Lock</span> <span data-i18n="operation.encrypt">(encrypt)</span></button><button type="button" data-operation="decrypt" aria-pressed="false"><span data-i18n="operation.unlock">Unlock</span> <span data-i18n="operation.decrypt">(decrypt)</span></button></div></div>
+          <div class="field">
+            <label for="key"><span data-i18n="field.key">Secret key</span> <span class="field-hint" data-i18n="field.keyHint">cryptographic key · 32 bytes</span></label>
+            <div class="inline-input"><input id="key" autocomplete="off" spellcheck="false" data-i18n-placeholder="field.keyPlaceholder" placeholder="Click “Make a key” or paste 64 hex characters" /><button class="small-button" id="generate-key" type="button" data-i18n="field.makeKey">Make a key</button><button class="small-button" type="button" data-copy="key" data-i18n="field.copyKey">Copy key</button></div>
+            <p class="field-help" data-i18n="field.keyHelp">Like a real key: the same secret is needed to lock and unlock. Keep it private. The long code is written in hexadecimal (hex).</p>
+          </div>
+          <div class="field">
+            <label for="nonce"><span data-i18n="field.nonce">One-time number</span> <span class="field-hint" data-i18n="field.nonceHint">nonce · 12 bytes</span></label>
+            <div class="inline-input"><input id="nonce" autocomplete="off" spellcheck="false" data-i18n-placeholder="field.noncePlaceholder" placeholder="Click “New number” or paste 24 hex characters" /><button class="small-button" id="generate-nonce" type="button" data-i18n="field.newNonce">New number</button><button class="small-button square" id="increment-nonce" type="button" title="Add one to this nonce" data-i18n-title="field.increment">+1</button><button class="small-button" type="button" data-copy="nonce" data-i18n="field.copyNonce">Copy number</button></div>
+            <p class="field-help" data-i18n="field.nonceHelp">A fresh starting number used with your key. Never use the same number twice with the same key. In cryptography this is called a nonce.</p>
+          </div>
+          <div class="field">
+            <div class="label-row"><label for="aad"><span data-i18n="field.aad">Extra check</span> <span class="field-hint" data-i18n="field.aadHint">optional · AAD</span></label><button type="button" class="copy-button" data-copy="aad" data-i18n="field.copyAad">Copy extra check</button></div>
+            <div class="field-select"><select id="aad-mode" aria-label="Extra check format" data-i18n-aria="field.aadFormat"><option value="text" data-i18n="format.text">Readable text</option><option value="hex" data-i18n="format.hex">Hex</option><option value="base64" data-i18n="format.base64">Base64</option></select><textarea id="aad" rows="2" data-i18n-placeholder="field.aadPlaceholder" placeholder="Optional: information to check, not hide"></textarea></div>
+            <p class="field-help" data-i18n="field.aadHelp">This information stays visible, but the seal checks that it has not changed. Its technical name is additional authenticated data (AAD).</p>
+          </div>
+          <div class="field">
+            <div class="label-row"><label id="payload-label" for="payload" data-i18n="field.payloadLock">Message to lock (plaintext)</label><div class="input-actions"><button type="button" class="copy-button" data-copy="payload" data-i18n="field.copyMessage">Copy message</button><select id="input-mode" aria-label="Message format" data-i18n-aria="field.messageFormat"><option value="text" data-i18n="format.text">Readable text</option><option value="hex" data-i18n="format.hex">Hex</option><option value="base64" data-i18n="format.base64">Base64</option></select></div></div>
+            <textarea id="payload" rows="5" data-i18n-placeholder="field.payloadPlaceholderLock" placeholder="Type the message you want to keep private…"></textarea>
+            <p class="field-help" id="input-mode-note" data-i18n="field.inputModeNote">Choose readable text for normal messages. Hex and Base64 are other ways to write computer data.</p>
+          </div>
+          <div class="field">
+            <label for="tag"><span data-i18n="field.tag">Tamper-check seal</span> <span class="field-hint" data-i18n="field.tagHint">authentication tag · 16 bytes</span></label>
+            <div class="inline-input"><input id="tag" autocomplete="off" spellcheck="false" data-i18n-placeholder="field.tagPlaceholder" placeholder="Made when you lock; needed to unlock" /><button type="button" class="small-button" data-copy="tag" data-i18n="field.copyTag">Copy seal</button></div>
+            <p class="field-help" data-i18n="field.tagHelp">This seal proves the message and extra check have not changed. The technical name is an authentication tag.</p>
+          </div>
+          <div class="action-row"><button class="primary-button" id="run" type="button"><span data-i18n="action.lock">Lock message</span> <span>→</span></button><button class="small-button" id="flip-cipher" type="button" data-i18n="action.flipCipher">Change one bit in locked message</button><button class="small-button" id="flip-aad" type="button" data-i18n="action.flipAad">Change one bit in extra check</button></div>
+          <div class="status" id="status" role="status" aria-live="polite" data-i18n="status.initial">New here? Try the ready-made example above. Or make a key and one-time number, type a message, and lock it.</div>
+          <p class="storage-note" data-i18n="field.storageNote">Values stay in this browser tab so the “How it works” page can use them. They are not sent anywhere. For learning only—do not enter real secrets.</p>
+        </section>
+        <section class="panel output-panel" id="message-result">
+          <div class="panel-heading"><div><span class="micro-label" data-i18n="result.micro">STEP 2 · YOUR RESULT</span><h2 data-i18n="result.title">What you got</h2></div><span class="output-mark" data-i18n="result.badge">LOCKED / OPEN</span></div>
+          <div class="result-block"><div class="result-title"><span id="result-kind-label" data-i18n="result.locked">LOCKED MESSAGE (ciphertext)</span><button class="copy-button" data-copy="result-cipher" type="button" data-i18n="result.copy">Copy message</button></div><pre id="result-cipher" class="result-value" data-i18n="result.emptyOutput">Your result will appear here.</pre></div>
+          <div class="result-block"><div class="result-title"><span data-i18n="result.bytes">MESSAGE BYTES</span><span class="unit-label" data-i18n="result.byteLegend">position · hex · readable characters</span></div><div id="result-cipher-dump" class="byte-dump"><p class="empty-state" data-i18n="result.emptyBytes">Lock a message to see its bytes.</p></div></div>
+          <div class="result-block"><div class="result-title"><span data-i18n="result.seal">SEAL (Poly1305 authentication tag)</span><button class="copy-button" data-copy="result-tag" type="button" data-i18n="result.copySeal">Copy seal</button></div><pre id="result-tag" class="result-value tag-value">—</pre></div>
+          <details class="simple-help"><summary data-i18n="result.explainTitle">What do “locked message” and “seal” mean?</summary><p data-i18n="result.explain">The locked message is scrambled so it cannot be read without the secret key. The seal is a short check value: if the message, extra check, key, or one-time number is wrong, the seal will not match.</p></details>
+          <details class="result-block"><summary class="result-title"><span data-i18n="result.stream">HOW THE MESSAGE IS SCRAMBLED (ChaCha20 keystream)</span><span class="unit-label" data-i18n="result.showBytes">show bytes</span></summary><button class="copy-button" data-copy="result-keystream" type="button" data-i18n="result.copyStream">Copy keystream</button><div id="result-keystream" class="byte-dump"><p class="empty-state" data-i18n="result.emptyStream">Lock a message to inspect the keystream.</p></div></details>
+          <details class="result-block"><summary class="result-title"><span data-i18n="result.oneTimeKey">SEAL-MAKING KEY (Poly1305 one-time key)</span><span class="unit-label" data-i18n="result.showKey">show key bytes</span></summary><button class="copy-button" data-copy="result-polykey" type="button" data-i18n="result.copyKey">Copy key bytes</button><div id="result-polykey" class="byte-dump"><p class="empty-state" data-i18n="result.emptyKey">Lock a message to inspect the derived key.</p></div></details>
+          <div class="security-callout"><span class="callout-icon">✓</span><p><strong data-i18n="result.calloutTitle">The seal is checked before unlocking.</strong> <span data-i18n="result.callout">If anything changed, the app refuses to return a message as valid. The technical term is authentication.</span></p></div>
+        </section>
+      </div>
+      <section class="lower-strip"><div><span class="micro-label" data-i18n="try.label">SEE THE CHECK IN ACTION</span><p data-i18n="try.copy">Try the example, then change one bit in the locked message or extra check. The seal will fail, so the app will not unlock it.</p></div><a href="./math.html" class="arrow-link"><span data-i18n="try.math">See the full math</span> <span>↗</span></a></section>
+      <footer class="site-footer"><span>CHACHALAB <span class="footer-divider">/</span> <span data-i18n="footer.note">For learning only</span></span><span><span data-i18n="footer.source">Built from RFC 8439</span> · <a href="https://github.com/szymonplocki8-cloud/chacha20poly1305"><span data-i18n="footer.github">Source on GitHub</span> ↗</a></span></footer>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
